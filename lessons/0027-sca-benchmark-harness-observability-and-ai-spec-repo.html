@@ -38,7 +38,7 @@
 
     <div class="callout mission">
       <div class="callout-label">Solo + AI Agent 最致命的幻觉：“单元测试全绿 = SCA 引擎没改坏”</div>
-      <p>SCA 引擎处理的是成千上万个真实开源仓库的边角语义（Maven `import` BOM、Debian Epoch、npm Hoisting、Python Pickle 变种绕过）。AI Agent 在修复某个局部 Bug 时，非常容易通过简化分支条件“凑绿”单测，却导致真实世界的误报或漏报激增。<strong>把真实世界样本的 Precision / Recall 评测变成不可绕过的 CI 闸门，是一个人敢放手让 AI 全速编码的前提条件。</strong></p>
+      <p>SCA 引擎处理的是成千上万个真实开源仓库的边角语义（Maven <code>import</code> BOM、Debian Epoch、npm Hoisting、Python Pickle 变种绕过）。AI Agent 在修复某个局部 Bug 时，非常容易通过简化分支条件“凑绿”单测，却导致真实世界的误报或漏报激增。<strong>把真实世界样本的 Precision / Recall 评测变成不可绕过的 CI 闸门，是一个人敢放手让 AI 全速编码的前提条件。</strong></p>
     </div>
 
     <!-- SECTION 1 -->
@@ -93,7 +93,7 @@
             <td><strong>4. 性能与 P95 预算象限</strong><br/>（防尾部劣化）</td>
             <td>1 个中型 Monorepo（~2,000 依赖）+ 1 个多层容器镜像的端到端延迟压测。</td>
             <td>PR 快路径 <strong>P95 &lt; 15s</strong>；内存峰值不超私有化 4C8G 容器上限。</td>
-            <td>拦住 AI 写出 `O(N^2)` 图递归或无界正则回溯导致线上 OOM。</td>
+            <td>拦住 AI 写出 <code>O(N^2)</code> 图递归或无界正则回溯导致线上 OOM。</td>
           </tr>
         </tbody>
       </table>
@@ -215,7 +215,7 @@
         <h3>一手必读原典（Primary Source）</h3>
         <ul style="margin-bottom:0.5rem;">
           <li><a href="https://opentelemetry.io/" target="_blank" rel="noopener"><strong>OpenTelemetry</strong></a>（<a href="https://github.com/open-telemetry/opentelemetry-go" target="_blank" rel="noopener"><code>opentelemetry-go</code></a> &amp; <a href="https://github.com/open-telemetry/opentelemetry-python" target="_blank" rel="noopener"><code>opentelemetry-python</code></a>，<code>Apache-2.0</code>）：Go 与 Python 跨进程 W3C <code>traceparent</code> 链路追踪与指标标准。</li>
-          <li><a href="https://github.com/oapi-codegen/oapi-codegen" target="_blank" rel="noopener"><strong><code>oapi-codegen</code> (`Apache-2.0`)</strong></a> · <a href="https://github.com/bufbuild/buf" target="_blank" rel="noopener"><strong><code>Buf</code> (`Apache-2.0`)</strong></a> · <a href="https://github.com/sqlc-dev/sqlc" target="_blank" rel="noopener"><strong><code>sqlc</code> (`MIT`)</strong></a>：三剑客锁死 HTTP API、RPC 与 SQL 契约单点真值。</li>
+          <li><a href="https://github.com/oapi-codegen/oapi-codegen" target="_blank" rel="noopener"><strong><code>oapi-codegen</code> (<code>Apache-2.0</code>)</strong></a> · <a href="https://github.com/bufbuild/buf" target="_blank" rel="noopener"><strong><code>Buf</code> (<code>Apache-2.0</code>)</strong></a> · <a href="https://github.com/sqlc-dev/sqlc" target="_blank" rel="noopener"><strong><code>sqlc</code> (<code>MIT</code>)</strong></a>：三剑客锁死 HTTP API、RPC 与 SQL 契约单点真值。</li>
           <li><a href="https://adr.github.io/madr/" target="_blank" rel="noopener"><strong>MADR (Markdown Architectural Decision Records)</strong></a>：轻量级架构决策记录规范，为 AI Coding Agent 跨会话提供高信噪比长期上下文。</li>
         </ul>
       </div>

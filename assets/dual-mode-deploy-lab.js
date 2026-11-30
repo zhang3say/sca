@@ -120,7 +120,7 @@
         <div class="grl-compare-grid is-2col">
           <div class="grl-bar-card">
             <div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-bottom:0.45rem;">拓扑数据流图：</div>
-            <div class="grl-payload-box" style="margin:0;"><pre style="margin:0;padding:0.65rem 0.85rem;font-family:var(--font-mono);font-size:0.75rem;line-height:1.5;overflow-x:auto;max-width:100%;">${m.topologyLines.map((l) => escapeHtml(l)).join("\n")}</pre></div>
+            <div class="grl-payload-box" style="margin:0;"><pre class="grl-payload-pre"><code>${escapeHtml(m.topologyLines.join("\n"))}</code></pre></div>
           </div>
           <div class="grl-bar-card">
             <div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-bottom:0.45rem;">部署组件清单（同一份核心镜像）：</div>
@@ -211,10 +211,10 @@
           </div>
           <div class="grl-bar-card">
             <div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-bottom:0.4rem;">Standard Webhooks + SSRF 防护报文头：</div>
-            <div class="grl-payload-box" style="margin:0;"><pre style="margin:0;padding:0.65rem 0.85rem;font-family:var(--font-mono);font-size:0.75rem;line-height:1.5;overflow-x:auto;max-width:100%;">webhook-id: msg_29f1a8c0
+            <div class="grl-payload-box" style="margin:0;"><pre class="grl-payload-pre"><code>webhook-id: msg_29f1a8c0
 webhook-timestamp: 1795772000  (±5min window)
 webhook-signature: v1,HMAC_SHA256(secret, "msg_29f1a8c0.1795772000." + rawBody)
-// Dialer Control: block 127.0.0.0/8, 10.0.0.0/8, 169.254.0.0/16 after DNS resolve</pre></div>
+// Dialer Control: block 127.0.0.0/8, 10.0.0.0/8, 169.254.0.0/16 after DNS resolve</code></pre></div>
           </div>
         </div>
       `;

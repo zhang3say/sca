@@ -32,7 +32,7 @@
         opsCost: "极低（1 人 + AI 日常仅维护 2 个核心部署单元）",
         aiCohesion: "极高（Go 控制面/IR/L3 同仓编译，Proto 锁死 Go↔Python）",
         scaleCeiling: "单 PG + Go 多副本轻松支撑数千项目与百万次月扫",
-        boundaryNote: "Go 负责 API/鉴权/L1+L3/策略；Python 仅负责 Pickle/AI-BOM/深度学习 AST；不可信 `cdxgen build` 进 gVisor/Kata 隔离沙箱。",
+        boundaryNote: "Go 负责 API/鉴权/L1+L3/策略；Python 仅负责 Pickle/AI-BOM/深度学习 AST；不可信 cdxgen build 进 gVisor/Kata 隔离沙箱。",
         diagramLines: [
           "┌───────────────────────────────────────────────────────────────┐",
           "│  Go Modular Monolith (API + Auth + L1/L3 Core + Orchestrator) │",
@@ -64,7 +64,7 @@
     const QUEUE_STAGES = [
       {
         id: "pg-skip-locked",
-        label: "Stage 1 (Day 1)：PG `SKIP LOCKED` / River",
+        label: "Stage 1 (Day 1)：PG SKIP LOCKED / River",
         throughput: "~500–2,000 任务/秒（与业务库同事务零丢单）",
         onpremFit: "完美（私有化零额外中间件，少维护一个组件）",
         licenseNote: "PG License；若用 riverqueue/river 须守 MPL-2.0（仅直接调用不改其源文件）"
@@ -174,7 +174,7 @@
         <div class="grl-compare-grid is-2col">
           <div class="grl-bar-card">
             <div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-bottom:0.45rem;">进程边界与通信拓扑图：</div>
-            <div class="grl-payload-box" style="margin:0;"><pre style="margin:0;padding:0.65rem 0.85rem;font-family:var(--font-mono);font-size:0.75rem;line-height:1.5;overflow-x:auto;max-width:100%;">${topo.diagramLines.map((l) => escapeHtml(l)).join("\n")}</pre></div>
+            <div class="grl-payload-box" style="margin:0;"><pre class="grl-payload-pre"><code>${escapeHtml(topo.diagramLines.join("\n"))}</code></pre></div>
           </div>
           <div class="grl-bar-card">
             <div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-bottom:0.45rem;">架构权衡与开源协议红线：</div>
@@ -244,11 +244,11 @@
           </div>
         </div>
 
-        <div class="grl-payload-box" style="margin:0;"><pre style="margin:0;padding:0.65rem 0.85rem;font-family:var(--font-mono);font-size:0.75rem;line-height:1.5;overflow-x:auto;max-width:100%;">ScanJob 状态机：PENDING ─(Claim+Lease)─▶ RUNNING ─▶ PARSING ─▶ ENRICHING ─▶ SUCCEEDED
+        <div class="grl-payload-box" style="margin:0;"><pre class="grl-payload-pre"><code>ScanJob 状态机：PENDING ─(Claim+Lease)─▶ RUNNING ─▶ PARSING ─▶ ENRICHING ─▶ SUCCEEDED
                                    │                                        │
                           (心跳超时/可重试)                        (不可恢复/超3次)
                                    ▼                                        ▼
-                            RETRY_BACKOFF ──────────────────────▶ DEAD_LETTER (DLQ)</pre></div>
+                            RETRY_BACKOFF ──────────────────────▶ DEAD_LETTER (DLQ)</code></pre></div>
       `;
     }
 

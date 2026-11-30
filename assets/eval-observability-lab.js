@@ -35,18 +35,18 @@
         f1Score: "87.1% (基线 96.4%)",
         latencyDelta: "+8ms",
         passGate: false,
-        rootCause: "AI Agent 为了提速顺手跳过了父 POM `dependencyManagement` 的多层 `import` 递归展开，单元测试用例太简单未覆盖该分支，被黄金样本 Benchmark Harness 在合并前精准拦下！"
+        rootCause: "AI Agent 为了提速顺手跳过了父 POM dependencyManagement 的多层 import 递归展开，单元测试用例太简单未覆盖该分支，被黄金样本 Benchmark Harness 在合并前精准拦下！"
       },
       {
         id: "deb-evr-fix",
-        label: "PR #149 (AI 修复 Debian Epoch `:` 版本比较边界)",
+        label: "PR #149 (AI 修复 Debian Epoch 版本比较边界)",
         unitTestStatus: "go test ./... 100% PASS (42/42 单元测试通过)",
         precisionDelta: "+3.8% (消除 11 条历史误报)",
         recallDelta: "0.0% (零漏报回退)",
         f1Score: "98.2% (基线 96.4%)",
         latencyDelta: "+1ms",
         passGate: true,
-        rootCause: "黄金样本集覆盖了 Debian `DSA-5724-1` 与 Epoch 混排病例：Precision 提升且 Recall 零下跌，P95 耗时波动 <2ms，自动签发合并绿灯。"
+        rootCause: "黄金样本集覆盖了 Debian DSA-5724-1 与 Epoch 混排病例：Precision 提升且 Recall 零下跌，P95 耗时波动 <2ms，自动签发合并绿灯。"
       },
       {
         id: "pickle-regex-tweak",
@@ -76,14 +76,14 @@
       {
         id: "m1",
         label: "Month 1 (M1 · 垂直切片 1：统一底座 & Agent 左移)",
-        deliverable: "Go 单体骨架 + `sqlc`/PG RLS 表 + OSV-SCALIBR 嵌入 + Single Go Core (`--mode=mcp/hook`) + 黄金集 v0.1",
+        deliverable: "Go 单体骨架 + sqlc/PG RLS 表 + OSV-SCALIBR 嵌入 + Single Go Core (--mode=mcp/hook) + 黄金集 v0.1",
         deployMode: "单机 Docker Compose 与 SaaS 单节点同构启动",
         validation: "能跑通 Go/npm/PyPI 依赖解析、生成 PURL IR 并拦住已知幻觉/CVE 包"
       },
       {
         id: "m2",
         label: "Month 2 (M2 · 垂直切片 2：L3 精确匹配、VEX 与快慢编排)",
-        deliverable: "OSV/GHSA/Backport 引擎 + Finding 稳定指纹状态机 + Outbox + Fast/Slow 队列 + OTel `traceparent`",
+        deliverable: "OSV/GHSA/Backport 引擎 + Finding 稳定指纹状态机 + Outbox + Fast/Slow 队列 + OTel traceparent",
         deployMode: "SaaS (PG + Valkey) + 首个 Hybrid Runner 出站 PoC",
         validation: "PR 增量门禁 <15s；人工 VEX 跨提交 100% 保留；CI 回归卡死 Precision/Recall"
       },
@@ -162,10 +162,10 @@
           </div>
           <div class="grl-bar-card">
             <div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-bottom:0.4rem;">CI Gate YAML / 评测命令契约：</div>
-            <div class="grl-payload-box" style="margin:0;"><pre style="margin:0;padding:0.65rem 0.85rem;font-family:var(--font-mono);font-size:0.75rem;line-height:1.5;overflow-x:auto;max-width:100%;">sca-eval --corpus ./testdata/golden-corpus.manifest \
+            <div class="grl-payload-box" style="margin:0;"><pre class="grl-payload-pre"><code>sca-eval --corpus ./testdata/golden-corpus.manifest \
   --fail-on-precision-drop 0.005 \
   --fail-on-recall-drop 0.002 \
-  --max-p95-ms 15000</pre></div>
+  --max-p95-ms 15000</code></pre></div>
           </div>
         </div>
       `;
@@ -225,12 +225,12 @@
           </div>
         </div>
 
-        <div class="grl-payload-box" style="margin:0;"><pre style="margin:0;padding:0.65rem 0.85rem;font-family:var(--font-mono);font-size:0.75rem;line-height:1.5;overflow-x:auto;max-width:100%;">monorepo/
+        <div class="grl-payload-box" style="margin:0;"><pre class="grl-payload-pre"><code>monorepo/
 ├── contracts/          # [单一契约真值] proto/ (Buf) · openapi.yaml (oapi-codegen) · db/queries/ (sqlc)
 ├── services/go-core/   # Go 模块化单体 (--role=all|api|worker) + gen/ 只读生成目录
 ├── workers/py-aibom/   # Python ConnectRPC ASGI Worker + uv.lock + gen/ 只读生成目录
 ├── eval/golden-corpus/ # 不可篡改黄金样本 + Precision/Recall CI 门禁
-└── docs/adr/ &amp; spec/   # MADR 架构决策 + 垂直切片 Spec（每次开新 AI 会话先读索引）</pre></div>
+└── docs/adr/ &amp; spec/   # MADR 架构决策 + 垂直切片 Spec（每次开新 AI 会话先读索引）</code></pre></div>
       `;
     }
 

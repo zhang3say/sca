@@ -38,7 +38,7 @@
 
     <div class="callout mission">
       <div class="callout-label">为什么「模块化单体 + 隔离 Worker」是 AI 协同研发的最优解？</div>
-      <p>AI Coding Agent 最怕跨 8 个独立微服务仓库的隐式 JSON 契约变更——改了上游忘了下游、本地起不来集成测试。把全部控制面逻辑（鉴权、域台账、L1/L3 核心、策略、调度器）收敛在一个编译为单一二进制的 <strong>Go Modular Monolith</strong> 内（内部严格按 Go `internal/` 包划清模块接口），仅在「语言生态刚需（Python AI/模型解析）」与「安全隔离刚需（不可信构建期沙箱）」两处切出独立进程，既守住高内聚，又为未来水平扩缩容留好无痛切口。</p>
+      <p>AI Coding Agent 最怕跨 8 个独立微服务仓库的隐式 JSON 契约变更——改了上游忘了下游、本地起不来集成测试。把全部控制面逻辑（鉴权、域台账、L1/L3 核心、策略、调度器）收敛在一个编译为单一二进制的 <strong>Go Modular Monolith</strong> 内（内部严格按 Go <code>internal/</code> 包划清模块接口），仅在「语言生态刚需（Python AI/模型解析）」与「安全隔离刚需（不可信构建期沙箱）」两处切出独立进程，既守住高内聚，又为未来水平扩缩容留好无痛切口。</p>
     </div>
 
     <!-- SECTION 1 -->
@@ -107,7 +107,7 @@
       </ul>
 
       <aside class="sidenote">
-        <span class="sidenote-title">Go 模块化单体为何支持 `--role=all|api|worker`？</span>
+        <span class="sidenote-title">Go 模块化单体为何支持 <code>--role=all|api|worker</code>？</span>
         这是双模兼容的神器：在客户内网单台 8C16G 机器上，运维只需起 1 个 Go 二进制（<code>--role=all</code>）+ 1 个 Python Worker + 1 个 PG，5 分钟拉起整套平台；到了 SaaS 万级负载时，同一份镜像用 Helm 分别部署 <code>--role=api</code> 和 <code>--role=worker</code> 即可水平扩缩。
       </aside>
     </div>
@@ -253,8 +253,8 @@
       <div class="footer-box">
         <h3>一手必读原典（Primary Source）</h3>
         <ul style="margin-bottom:0.5rem;">
-          <li><a href="https://connectrpc.com/" target="_blank" rel="noopener"><strong>ConnectRPC (`connect-go` &amp; `connect-py`)</strong></a> &amp; <a href="https://github.com/bufbuild/buf" target="_blank" rel="noopener"><strong>Buf CLI</strong></a>（均 <code>Apache-2.0</code>）：Go 与 Python 强类型跨语言 RPC 与 Breaking Change 门禁。</li>
-          <li><a href="https://github.com/riverqueue/river" target="_blank" rel="noopener"><strong>River (`riverqueue/river`, <code>MPL-2.0</code>)</strong></a> &amp; <a href="https://github.com/nats-io/nats-server" target="_blank" rel="noopener"><strong>NATS JetStream (`Apache-2.0`)</strong></a> &amp; <a href="https://github.com/temporalio/temporal" target="_blank" rel="noopener"><strong>Temporal (`MIT`)</strong></a>：从零中间件事务队列到高并发流与长周期耐用工作流的三段式演进栈。</li>
+          <li><a href="https://connectrpc.com/" target="_blank" rel="noopener"><strong>ConnectRPC (<code>connect-go</code> &amp; <code>connect-py</code>)</strong></a> &amp; <a href="https://github.com/bufbuild/buf" target="_blank" rel="noopener"><strong>Buf CLI</strong></a>（均 <code>Apache-2.0</code>）：Go 与 Python 强类型跨语言 RPC 与 Breaking Change 门禁。</li>
+          <li><a href="https://github.com/riverqueue/river" target="_blank" rel="noopener"><strong>River (<code>riverqueue/river</code>, <code>MPL-2.0</code>)</strong></a> &amp; <a href="https://github.com/nats-io/nats-server" target="_blank" rel="noopener"><strong>NATS JetStream (<code>Apache-2.0</code>)</strong></a> &amp; <a href="https://github.com/temporalio/temporal" target="_blank" rel="noopener"><strong>Temporal (<code>MIT</code>)</strong></a>：从零中间件事务队列到高并发流与长周期耐用工作流的三段式演进栈。</li>
         </ul>
       </div>
 

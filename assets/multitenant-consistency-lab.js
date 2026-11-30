@@ -58,7 +58,7 @@
     const CONSISTENCY_EVENTS = [
       {
         id: "refactor-move",
-        label: "事件 1：研发把目录从 `/old-api/go.mod` 重构迁到 `/svc/pay/go.mod`",
+        label: "事件 1：研发把目录从 /old-api/go.mod 重构迁到 /svc/pay/go.mod",
         desc: "组件还是同一个 pkg:golang/gin-gonic/gin，漏洞还是同一个 CVE；但文件在仓库内的物理目录变了。",
         naiveFate: "旧位置标记 FIXED，新位置新建 OPEN 漏洞 —— 原有 VEX NOT_AFFECTED 豁免全部丢失！",
         goodFate: "稳定指纹按 (asset_id, branch, purl_type_name, vuln_id, symbol) 匹配，旧豁免 100% 平滑延续，仅更新 locator 元数据。"
@@ -183,7 +183,7 @@
         <div class="grl-compare-grid is-2col">
           <div class="grl-bar-card">
             <div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-bottom:0.45rem;">PostgreSQL 实际执行 SQL 链路：</div>
-            <div class="grl-payload-box" style="margin:0;"><pre style="margin:0;padding:0.65rem 0.85rem;font-family:var(--font-mono);font-size:0.75rem;line-height:1.5;overflow-x:auto;max-width:100%;">${sqlSnippet.map((l) => escapeHtml(l)).join("\n")}</pre></div>
+            <div class="grl-payload-box" style="margin:0;"><pre class="grl-payload-pre"><code>${escapeHtml(sqlSnippet.join("\n"))}</code></pre></div>
           </div>
           <div class="grl-bar-card">
             <div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-bottom:0.45rem;">安全审计结论：</div>
@@ -240,8 +240,8 @@
           </div>
           <div class="grl-bar-card">
             <div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-bottom:0.4rem;">Finding 跨提交指纹公式 &amp; Outbox 落盘契约：</div>
-            <div class="grl-payload-box" style="margin:0;"><pre style="margin:0;padding:0.65rem 0.85rem;font-family:var(--font-mono);font-size:0.75rem;line-height:1.5;overflow-x:auto;max-width:100%;">fingerprint = SHA256(tenant_id | asset_id | branch | canonical_purl_no_ver | vuln_id | symbol)
--- 同事务同步写入 outbox_events，ClickHouse 用 ReplacingMergeTree(version, is_deleted) 幂等收敛</pre></div>
+            <div class="grl-payload-box" style="margin:0;"><pre class="grl-payload-pre"><code>fingerprint = SHA256(tenant_id | asset_id | branch | canonical_purl_no_ver | vuln_id | symbol)
+-- 同事务同步写入 outbox_events，ClickHouse 用 ReplacingMergeTree(version, is_deleted) 幂等收敛</code></pre></div>
           </div>
         </div>
       `;

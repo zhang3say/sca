@@ -45,7 +45,7 @@
     <h2><span class="sec-num">01</span>一套 PG Schema 兼容 SaaS 与私有化：RLS 四重保险丝</h2>
 
     <div class="prose-col has-sidenote">
-      <h3>1.1 为什么选「共享表 `tenant_id` + PG RLS」，而非“每租户一个独立 Schema/库”？</h3>
+      <h3>1.1 为什么选「共享表 <code>tenant_id</code> + PG RLS」，而非“每租户一个独立 Schema/库”？</h3>
       <p>很多架构师在启动期纠结：SaaS 要不要给每个租户建一个独立 PostgreSQL Schema 或独立数据库？对于只有 1 个架构师 + AI 的团队，<strong>千万不要轻易采用“千租户千 Schema”</strong>——一旦你有 800 个租户，一次表结构升级（Migration）就要轮询执行 800 遍 DDL，连接池碎片化也会瞬间把 PG 内存吃干。</p>
       <p>正确的双模统一设计是：<strong>所有业务表全量携带 <code>tenant_id UUID NOT NULL</code>（建议按 <code>(tenant_id, ...)</code> 做复合主键/索引前缀），借助 PostgreSQL 原生 RLS 实现硬隔离</strong>——公有云 SaaS 传入各自租户 UUID，私有化单租户只需传入固定默认 <code>DEFAULT_TENANT_ID</code>，Migration 脚本、<code>sqlc</code> 生成代码与测试套件 100% 复用！但要让 PG RLS 真正不翻车，必须同时锁死以下 <strong>4 条生产红线</strong>：</p>
 
@@ -107,12 +107,12 @@
       <h3>2.1 怎样设计指纹，才能抗住目录重命名与版本小补丁升级？</h3>
       <p>承接 <a href="./0023-product-domain-model-and-persona-workflows.html">Lesson 0023</a> 的 <code>LogicalFinding</code> 设计，决定用户体验成败的核心在于<strong>指纹（Fingerprint）怎么算</strong>。如果指纹里直接哈希了当前文件绝对路径 <code>/services/old-pay/pom.xml</code> 和瞬时版本 <code>2.14.0</code>，只要研发把目录改名为 <code>/services/checkout/pom.xml</code> 或把漏洞包从 <code>2.14.0</code> 升到仍受影响的 <code>2.14.1</code>，原有 <code>VEX NOT_AFFECTED</code> 豁免立刻断链！</p>
       <p>经过工业界验证的稳定指纹公式遵循<strong>「业务资产锚定 + 忽略易变物理路径 + 去版本组件坐标」</strong>原则：</p>
-      <div class="grl-payload-box" style="margin:0.75rem 0;"><pre style="margin:0;padding:0.65rem 0.85rem;font-family:var(--font-mono);font-size:0.75rem;line-height:1.5;overflow-x:auto;max-width:100%;">finding_fingerprint = SHA256(
+      <div class="grl-payload-box" style="margin:0.75rem 0;"><pre class="grl-payload-pre"><code>finding_fingerprint = SHA256(
   tenant_id | asset_id | logical_branch |
   canonical_purl_without_version |   // 如 pkg:maven/org.apache.logging.log4j/log4j-core
   canonical_vuln_or_rule_id |        // CVE / OSV Alias 主键 / 恶意包 MAL-* / License Rule
   reachable_symbol_or_empty          // 可达性函数符号（如开启函数级粒度）
-)</pre></div>
+)</code></pre></div>
       <p>而当前所在路径（<code>manifest_path</code>）与具体命中的包版本（<code>detected_version</code>）仅作为随每次 <code>Snapshot</code> 刷新的<strong>可更新属性字段</strong>挂在 <code>LogicalFinding</code> 行上，绝不参与主键指纹哈希。</p>
 
       <aside class="sidenote">

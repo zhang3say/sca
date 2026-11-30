@@ -62,7 +62,7 @@
       {
         id: "monorepo-assets",
         label: "2. Monorepo 多模块：同一仓库里既有 Go 后端、Python AI 又有 Dockerfile",
-        desc: "一个 Git 仓库同时包含 `/services/pay-api`(Go)、`/ml/reranker`(Python+ModelPack) 与 2 个生产容器镜像。",
+        desc: "一个 Git 仓库同时包含 /services/pay-api (Go)、/ml/reranker (Python + ModelPack) 与 2 个生产容器镜像。",
         snapshotMeta: "1 个 Git Repo (Project) → 3 个异构 Asset Target → 各自独立 Branch/Digest 生命周期",
         payloadLines: [
           "Project{id: \"prj_core_commerce\", workspace_id: \"ws_fin\", owner_group: \"team-checkout\"}",
@@ -283,7 +283,7 @@
         <div class="grl-compare-grid is-2col">
           <div class="grl-bar-card">
             <div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-bottom:0.45rem;">域模型关键结构示例：</div>
-            <div class="grl-payload-box" style="margin:0;">${sc.payloadLines.map((l) => escapeHtml(l)).join("<br/>")}</div>
+            <div class="grl-payload-box" style="margin:0;"><pre class="grl-payload-pre"><code>${escapeHtml(sc.payloadLines.join("\n"))}</code></pre></div>
           </div>
           <div class="grl-bar-card">
             <div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-bottom:0.45rem;">工程后果拆解：</div>

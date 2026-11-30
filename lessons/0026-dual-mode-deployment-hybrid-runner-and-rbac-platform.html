@@ -119,7 +119,7 @@
       <p>大企业采购安全平台必看三件事：<strong>“实习生能不能看到核心支付系统的漏洞细节？”“员工离职后 5 分钟内权限能不能自动回收？”“谁在什么时候豁免了那条高危 CVE？”</strong></p>
       <ul>
         <li><strong>RBAC（角色操作权限）× ABAC（Workspace/Project 资产作用域）</strong>：权限判定永远是二元组 <code>(RoleCapabilities ∩ ResourceScope)</code>——例如某人虽然是 <code>AppSec Reviewer</code>，但仅绑定了 <code>ws_retail</code> 事业部，就绝对看不到 <code>ws_core_banking</code> 的组件和源码路径。</li>
-        <li><strong>OIDC + SCIM 2.0（RFC 7643 &amp; RFC 7644）</strong>：支持企业 Okta / Azure AD / Keycloak 通过 OIDC 登录，并开放标准 <code>SCIM 2.0</code> REST 端点自动同步组织架构与用户组（Group）映射；员工在公司 HR/IdP 离职，SCIM `PATCH/DELETE` 瞬间冻结会话与个人 PAT（Personal Access Token）。</li>
+        <li><strong>OIDC + SCIM 2.0（RFC 7643 &amp; RFC 7644）</strong>：支持企业 Okta / Azure AD / Keycloak 通过 OIDC 登录，并开放标准 <code>SCIM 2.0</code> REST 端点自动同步组织架构与用户组（Group）映射；员工在公司 HR/IdP 离职，SCIM <code>PATCH/DELETE</code> 瞬间冻结会话与个人 PAT（Personal Access Token）。</li>
         <li><strong>不可篡改追加审计日志（Append-Only Audit Log）</strong>：所有敏感动作（更改策略阈值、签发 VEX/Waiver、生成离线 API Token、导出全量 SBOM、Break-glass 紧急放行）必须同事务写入独立 <code>audit_logs</code> 表（含操作人、IP、TraceID、前后快照 Diff），支持导出至客户 SIEM（Syslog/Webhook）。</li>
       </ul>
 
@@ -213,8 +213,8 @@
       <div class="footer-box">
         <h3>一手必读原典（Primary Source）</h3>
         <ul style="margin-bottom:0.5rem;">
-          <li><a href="https://github.com/seaweedfs/seaweedfs" target="_blank" rel="noopener"><strong>SeaweedFS (`Apache-2.0`)</strong></a> &amp; <a href="https://valkey.io/" target="_blank" rel="noopener"><strong>Valkey (`BSD-3-Clause`)</strong></a>：替代 MinIO/Garage（<code>AGPL-3.0</code>）与 Redis 8（<code>RSALv2/SSPLv1/AGPLv3</code>）的纯宽松商用开源基础设施。</li>
-          <li><a href="https://spiffe.io/" target="_blank" rel="noopener"><strong>SPIFFE (`Apache-2.0`)</strong></a> &amp; <a href="https://openfga.dev/" target="_blank" rel="noopener"><strong>OpenFGA (`Apache-2.0`)</strong></a>：Hybrid Runner 零信任工作负载 mTLS 身份与细粒度资源授权引擎。</li>
+          <li><a href="https://github.com/seaweedfs/seaweedfs" target="_blank" rel="noopener"><strong>SeaweedFS (<code>Apache-2.0</code>)</strong></a> &amp; <a href="https://valkey.io/" target="_blank" rel="noopener"><strong>Valkey (<code>BSD-3-Clause</code>)</strong></a>：替代 MinIO/Garage（<code>AGPL-3.0</code>）与 Redis 8（<code>RSALv2/SSPLv1/AGPLv3</code>）的纯宽松商用开源基础设施。</li>
+          <li><a href="https://spiffe.io/" target="_blank" rel="noopener"><strong>SPIFFE (<code>Apache-2.0</code>)</strong></a> &amp; <a href="https://openfga.dev/" target="_blank" rel="noopener"><strong>OpenFGA (<code>Apache-2.0</code>)</strong></a>：Hybrid Runner 零信任工作负载 mTLS 身份与细粒度资源授权引擎。</li>
           <li><a href="https://www.standardwebhooks.com/" target="_blank" rel="noopener"><strong>Standard Webhooks Specification</strong></a> &amp; <strong>SCIM 2.0 (RFC 7643/7644)</strong> &amp; <strong>Ed25519 (RFC 8032)</strong>：签名防重放事件投递、身份自动吊销与离线授权标准。</li>
         </ul>
       </div>
