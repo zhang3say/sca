@@ -128,12 +128,12 @@
       },
       {
         id: "nested-oss-reuse",
-        label: "3. 嵌套拷贝 + 15% 魔改 (CENTRIS)",
-        desc: "客户仓库复制了开源项目 B（libmedia）的源码，而项目 B 内部早已 Vendoring 嵌套了开源库 A（zlib）且本地修改了 15% 代码。普通文件哈希 0 命中；简单函数匹配同时误报 A+B 甚至把源头归错给拷贝者；启用 CENTRIS 冗余消除与最早提交溯源后精准还原归属。",
+        label: "3. 嵌套拷贝 + 15% 魔改 (去重裁决)",
+        desc: "客户仓库复制了开源项目 B（libmedia）的源码，而项目 B 内部早已 Vendoring 嵌套了开源库 A（zlib）且本地修改了 15% 代码。普通文件哈希 0 命中；简单函数匹配同时误报 A+B。学术参考 CENTRIS 嵌套去重思路，但商业闭源须避开其 LABRADOR LABS 专利禁令，改用高频公共函数停用过滤 + ORT SnippetChoices 持久化裁决。",
         artifact: "vendor/media_codec.c (Modified Type-3 Clone)",
         layerA: ["无 package.json / CMakeLists 依赖声明", "整文件 SHA256 在全网库 0 命中（已修改 15% 语句）"],
-        layerB: ["函数级 TLSH 局部敏感哈希命中 14 个公共函数", "冲突候选：zlib@1.2.8 (2013) vs libmedia@2.0 (2019)"],
-        layerC: ["CENTRIS 冗余消除 + 最早提交时间戳：zlib 为真实源头，libmedia 为宿主"],
+        layerB: ["函数级 TLSH 局部敏感哈希命中 14 个公共函数", "冲突候选：zlib@1.2.8 vs libmedia@2.0"],
+        layerC: ["高频停用过滤 + ORT SnippetChoices 裁决：确认 zlib 为源头，libmedia 为宿主（避开 CENTRIS 专利）"],
         resolvedByA: false,
         resolvedByB: true,
         resolvedByC: true,
@@ -145,11 +145,11 @@
       {
         id: "cross-arch-mips-stripped",
         label: "4. MIPS 嵌入式固件 + 字符串混淆",
-        desc: "通过 Binwalk v3 解包路由器固件得到 mipsel 无符号 ELF，且厂商对错误日志字符串做了 XOR 混淆。Layer A 与 Layer B 均失明，必须按需路由至 Tier 3 沙箱调用 Ghidra Headless 提取跨架构 ACFG 控制流图向量（Gemini 范式）匹配底层脆弱函数。",
+        desc: "通过 Binwalk v3 (MIT) 解包路由器固件得到 mipsel 无符号 ELF，且厂商对错误日志字符串做了 XOR 混淆。Layer A 与 Layer B 均失明，必须按需路由至 Tier 3 沙箱调用 Ghidra Headless + BSim（Apache-2.0 + PostgreSQL 后端，严禁 Elasticsearch SSPL）跨架构匹配底层脆弱函数。",
         artifact: "squashfs-root/bin/httpd (mipsel ELF · stripped · obfuscated)",
         layerA: ["mipsel 架构无动态符号与版本字符串"],
         layerB: ["关键字符串被 XOR 混淆：TF-IDF 仅捕获少量通用 libc 字面量"],
-        layerC: ["Ghidra Headless P-Code -> ACFG Embedding 跨架构命中 curl@7.68.0 parse_url()"],
+        layerC: ["Ghidra Headless + BSim (PostgreSQL) P-Code LSH 跨架构命中 curl@7.68.0 parse_url()"],
         resolvedByA: false,
         resolvedByB: false,
         resolvedByC: true,
@@ -367,30 +367,30 @@ uint32_t calc_crc32( const uint8_t *buf,   size_t len ) {
             detected: detected,
             matched_component: detected ? preset.detectedComponent : "UNKNOWN (需启用更高层特征金字塔)",
             cyclonedx_1_7_evidence: {
-              identity: {
-                field: "purl",
-                confidence: !detected
-                  ? 0.0
-                  : preset.id === "unstripped-openssl"
-                    ? 0.99
-                    : preset.id === "stripped-static-zlib"
-                      ? 0.94
-                      : preset.id === "nested-oss-reuse"
-                        ? state.useCentris ? 0.92 : 0.58
-                        : 0.86,
-                methods: [
-                  {
-                    technique: preset.id === "unstripped-openssl"
-                      ? "binary-symbol-banner"
-                      : preset.id === "cross-arch-mips-stripped"
-                        ? "acfg-graph-embedding"
-                        : "source-fingerprint-and-tfidf",
-                    value: detected ? "matched_by_enabled_layers" : "unmatched_under_current_toggles",
-                  },
-                ],
-              },
+              identity: [
+                {
+                  field: "purl",
+                  confidence: !detected
+                    ? 0.0
+                    : preset.id === "unstripped-openssl"
+                      ? 0.99
+                      : preset.id === "stripped-static-zlib"
+                        ? 0.94
+                        : preset.id === "nested-oss-reuse"
+                          ? state.useCentris ? 0.92 : 0.58
+                          : 0.86,
+                  methods: [
+                    {
+                      technique: preset.id === "unstripped-openssl" || preset.id === "cross-arch-mips-stripped" || preset.id === "stripped-static-zlib"
+                        ? "binary-analysis"
+                        : "source-code-analysis",
+                      value: detected ? "matched_by_enabled_layers" : "unmatched_under_current_toggles",
+                    },
+                  ],
+                },
+              ],
             },
-            centris_attribution_applied: preset.isNested ? state.useCentris : "N/A",
+            attribution_governance_applied: preset.isNested ? (state.useCentris ? "freq_filter + ort_snippet_choices" : "disabled") : "N/A",
           },
         };
         return JSON.stringify(obj, null, 2);
@@ -406,8 +406,8 @@ uint32_t calc_crc32( const uint8_t *buf,   size_t len ) {
           ``,
           state.useLayerB
             ? state.useCentris
-              ? `[CENTRIS 归属裁决] 命中 14 个共享函数 -> 剪除嵌套公共函数后归属源头: zlib@1.2.8 (earliest_commit: 2013-04-28)`
-              : `[警告·未开 CENTRIS] 同时命中 17 个历史曾拷贝 zlib 的仓，产生嵌套误报与归属冲突！`
+              ? `[高频过滤 + ORT SnippetChoices 裁决] 命中 14 个共享函数 -> 过滤高频公共函数并应用持久化裁决: zlib@1.2.8（避开 CENTRIS 商业专利）`
+              : `[警告·未开去重与裁决] 同时命中 17 个历史曾拷贝 zlib 的仓，产生嵌套误报与归属冲突！`
             : `[MISS] 未启用特征指纹层，15% 魔改后精确文件哈希无法命中。`,
         ].join("\n");
       }
@@ -464,11 +464,11 @@ uint32_t calc_crc32( const uint8_t *buf,   size_t len ) {
               </label>
               <label class="grl-toggle">
                 <input type="checkbox" data-toggle="centris" ${state.useCentris ? "checked" : ""} />
-                <span>启用 <strong>CENTRIS 嵌套剪枝与最早诞生时间溯源</strong>（消除 Vendoring 伪冲突与归属倒置）</span>
+                <span>启用 <strong>嵌套去重过滤与 ORT SnippetChoices 裁决</strong>（学术参考 CENTRIS，商用须避 LABRADOR LABS 专利）</span>
               </label>
               <label class="grl-toggle">
                 <input type="checkbox" data-toggle="layerC" ${state.useLayerC ? "checked" : ""} />
-                <span>启用 <strong>Layer C：Ghidra Headless + ACFG 跨架构控制流嵌入</strong>（Tier 3 按需深度解析）</span>
+                <span>启用 <strong>Layer C：Ghidra Headless + BSim (PostgreSQL) 跨架构函数检索</strong>（Tier 3 按需深度解析）</span>
               </label>
             </div>
 

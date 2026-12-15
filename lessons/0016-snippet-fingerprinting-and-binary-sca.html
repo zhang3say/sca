@@ -32,7 +32,7 @@
       <h1>开源代码片段同源检测与无源码二进制 SCA 底层原理</h1>
       <p class="subtitle">此前 15 课的架构依赖一个隐含前提：目标软件至少存在包管理器清单（<code>package.json</code> / <code>pom.xml</code> / <code>go.mod</code>）或编译内嵌元信息（<code>.go.buildinfo</code> / OS <code>dpkg</code> 库）。但在真实商业场景中，客户往往把 <strong>C/C++ 源码直接 Copy-Paste（Vendoring）</strong>、<strong>静态链接进 <code>strip -s</code> 剥离符号的可执行文件</strong>，或者交付一个没有任何源码的黑盒路由器固件与商用 <code>.so</code>/<code>.dll</code>。本课带你设计<strong>Zero-Source-Upload 代码同源指纹与三层二进制特征金字塔</strong>，并严防 SCANOSS（<code>GPL-2.0</code>）与 <code>cve-bin-tool</code>（<code>GPL-3.0</code>）商用红线。</p>
       <div class="meta-strip">
-        <span><strong>本课收获：</strong>吃透 Type-1~4 代码克隆与 Winnowing（<code>t = w+k-1</code>）数学保证；落地 CENTRIS 嵌套冗余消除与最早提交溯源；掌握 Layer A/B/C 三层二进制特征金字塔（OSSPolice / B2SFinder / Gemini ACFG）；严格切分 LIEF/Binwalk v3/TLSH/Capstone/Ghidra 纯宽松商用栈与 GPL 雷区</span>
+        <span><strong>本课收获：</strong>吃透 Type-1~4 代码克隆与 Winnowing（<code>t = w+k-1</code>）数学保证；剖析 CENTRIS 嵌套污染问题与 LABRADOR LABS 商业专利红线，落地 ORT <code>SnippetChoices</code> 裁决与 TLSH 零专利闭环；掌握 Layer A/B/C 三层二进制金字塔（含 Ghidra <code>BSim</code> + PG 后端）及 GPL/SSPL 排雷</span>
         <span><strong>先修底座：</strong><a href="./0002-unified-ir-purl-and-cyclonedx-graph.html">Lesson 0002</a> · <a href="./0005-container-image-os-and-artifact-extraction.html">Lesson 0005</a> · <a href="./0010-oss-license-compliance-and-copyleft-reasoning.html">Lesson 0010</a></span>
       </div>
     </header>
@@ -129,13 +129,18 @@
     </div>
 
     <div class="prose-col">
-      <h3>2.2 攻克 Type-3 魔改与嵌套拷贝：TLSH 局部敏感哈希 + CENTRIS 架构</h3>
-      <p>为了既容忍 10%–30% 的代码改写，又解决上述“400 个仓同时误报与归属倒置”，我们借鉴 <a href="https://doi.org/10.1109/ICSE43902.2021.00083" target="_blank" rel="noopener"><strong>CENTRIS（ICSE 2021）</strong></a>（<a href="https://github.com/WOOSEUNGHOON/Centris-public" target="_blank" rel="noopener"><code>Centris-public</code></a>）与 Trend Micro 开源的 <a href="https://github.com/trendmicro/tlsh" target="_blank" rel="noopener"><strong>TLSH</strong></a>（<code>Apache-2.0 OR BSD-3-Clause</code> 双宽松许可）设计三步精准溯源引擎：</p>
+      <h3>2.2 攻克 Type-3 魔改与嵌套拷贝：TLSH 模糊哈希、CENTRIS 学术思想与商用专利避坑</h3>
+      <p>为了既容忍 10%–30% 的代码改写，又解决上述“400 个仓同时误报与归属倒置”，学术界代表作 <a href="https://doi.org/10.1109/ICSE43902.2021.00083" target="_blank" rel="noopener"><strong>CENTRIS（ICSE 2021）</strong></a>（<a href="https://github.com/WOOSEUNGHOON/Centris-public" target="_blank" rel="noopener"><code>Centris-public</code></a>）结合 Trend Micro 开源的 <a href="https://github.com/trendmicro/tlsh" target="_blank" rel="noopener"><strong>TLSH</strong></a>（<code>Apache-2.0 OR BSD-3-Clause</code> 双宽松许可）提出了三步溯源范式：</p>
       <ul>
-        <li><strong>① 函数级分段 + TLSH 模糊哈希：</strong>传统加密哈希（SHA256）对 1 个字节改动也会雪崩失效；而 <strong>TLSH（Trend Micro Locality Sensitive Hash）</strong> 会生成固定长度的局部敏感指纹，允许直接计算两个函数体之间的<strong>距离分（Distance Score &le; 30–50 判定为高度同源）</strong>，天然抵抗 Type-3 删改与少量插入。</li>
-        <li><strong>② 跨仓库冗余消除（Redundancy Elimination）：</strong>在构建云端索引库前，按开源组件间的历史复用图剥离每个项目内部“拷贝自上游”的共享函数指纹，仅保留该组件<strong>独有特征函数（Unique Functions）</strong>用于主索引匹配。</li>
-        <li><strong>③ 最早诞生时间溯源（Birth-Time Attribution）：</strong>当多仓共享同一函数时，按 Git Commit 最早首次出现时间戳确立<strong>唯一源头组件（Original Owner）</strong>，彻底杜绝把“下游拷贝者”错认成“上游原作者”，从而正确判定 CVE 与 GPL 许可证归属。</li>
+        <li><strong>① 函数级分段 + TLSH 局部敏感哈希：</strong>传统加密哈希（SHA256）对 1 个字节改动也会雪崩失效；而 <strong>TLSH</strong> 会生成固定长度的局部敏感指纹，允许直接计算两个函数体之间的<strong>距离分（Distance Score &le; 30–50 判定为高度同源）</strong>，天然抵抗 Type-3 删改与少量插入。</li>
+        <li><strong>② 跨仓库冗余消除（Redundancy Elimination）：</strong>在构建索引库前剥离下游项目拷贝自上游的共享函数，减少一对多假阳性爆炸。</li>
+        <li><strong>③ 最早诞生时间溯源（Birth-Time Attribution）：</strong>按 Git Commit 最早首次出现时间戳确立源头组件，揭示“下游拷贝者反客为主”的根本成因。</li>
       </ul>
+      <div class="callout warn">
+        <div class="callout-label">商业专利红线实证警告（不可直接照搬 CENTRIS！）</div>
+        <p><strong>一手核查警示：</strong><code>WOOSEUNGHOON/Centris-public</code> 官方仓库明文声明：<em>“the patent of CENTRIS is held in <strong>LABRADOR LABS</strong>, and thus commercial usage of this repository and source code is not allowed.”</em> 因此商业闭源 SCA <strong>严禁嵌入或调用其源码</strong>，且直接复刻其专利化的“基于最早提交时间（birth-time）分段去重”流程前须先做 FTO 专利排查！<br/>
+        <strong>零专利风险商业落地替代闭环：</strong>① 以经典公开算法 <strong>Winnowing（SIGMOD 2003）</strong> + 双宽松 <strong>TLSH（<code>Apache-2.0/BSD-3</code>）</strong> 提取局部与函数指纹；② 采用 SCANOSS 风格的<strong>物理特征门槛</strong>（<code>min_snippet_hits</code>、<code>min_snippet_lines</code>、<code>ranking_threshold</code>、<code>honour_file_exts</code>）与通用高频停用函数黑名单压降噪音；③ 借鉴 <strong>ORT（<code>Apache-2.0</code>）</strong> 的 <code>SnippetFinding</code>（<code>PENDING</code> / <code>CHOSEN</code> / <code>DISCARDED</code>）+ 持久化 <code>SnippetChoices</code> 模型，将多仓归属歧义转化为可审计、跨扫描继承的企业人工裁决闭环。</p>
+      </div>
     </div>
 
     <!-- SECTION 3 -->
@@ -166,19 +171,19 @@
               <span class="badge badge-ok">零反编译 · 极速主力</span>
             </div>
             <ul>
-              <li><strong>Layer A（未剥离/元数据）：</strong>读取 <code>.dynsym</code> 导出函数、版本横幅正则（如 <code>OpenSSL 1.1.1k</code>）、Go <code>.go.buildinfo</code> 与 Rust <code>.dep-v0</code>。</li>
-              <li><strong>Layer B（穿透 <code>strip -s</code>）：</strong>借鉴 <strong>OSSPolice (CCS 2017)</strong> 与 <strong>B2SFinder (ASE 2019)</strong>，从 <code>.rodata</code> 提取高 IDF 唯一报错字符串（过滤 <code>"error"</code> 等停用串）与密码/压缩魔数常量表（AES S-Box / CRC32 多项式），直接锁定静态编入库及近似版本。</li>
+              <li><strong>Layer A（未剥离/自描述元数据）：</strong>直接复用 <strong>Syft / OSV-SCALIBR / Trivy（<code>Apache-2.0</code>）</strong> 与 Go <code>debug/*</code> 读取 <code>.dynsym</code>、ELF <code>.note.package</code>、PE <code>VERSIONINFO</code>、版本横幅、Go <code>.go.buildinfo</code> 与 Rust <code>cargo-auditable</code>；但这些主流开源工具<strong>均无法穿透 <code>strip -s</code> 静态链接的 C/C++ 库</strong>。</li>
+              <li><strong>Layer B（穿透 <code>strip -s</code> · 必自研核心）：</strong>参考 <strong>OSSPolice (CCS 2017)</strong> 与 <strong>B2SFinder (ASE 2019)</strong> 论文思想（注意二者开源代码均为 <code>GPL-3.0</code> 严禁直接嵌入！），洁净室自研从 <code>.rodata</code> 提取高 IDF 唯一报错字符串（过滤停用串）与密码/压缩魔数常量表（AES S-Box / CRC32 多项式），锁定静态编入库及候选版本区间。</li>
             </ul>
           </div>
 
           <div class="orch-lane lane-sandbox">
             <div class="orch-stage-head">
-              <span class="orch-stage-title">Layer C（异步 Tier 3）：跨架构控制流图嵌入（ACFG）</span>
+              <span class="orch-stage-title">Layer C（异步 Tier 3）：Ghidra BSim 与跨架构控制流图（ACFG）</span>
               <span class="badge badge-warn">按需触发 · 沙箱隔离</span>
             </div>
             <ul>
               <li><strong>触发条件：</strong>仅当制品被 <code>strip</code> 且字符串遭裁剪/XOR 混淆、同时 Layer A/B 置信度低于阈值时按需启动。</li>
-              <li><strong>技术栈：</strong>使用 <strong>Capstone（<code>BSD-3</code>）</strong> 与 <strong>Ghidra Headless（<code>Apache-2.0</code>）</strong> 抬升为架构无关 P-Code，构建属性控制流图（ACFG，参考 <strong>Gemini, CCS 2017</strong>），在 x86/ARM/MIPS 间召回已知脆弱函数。</li>
+              <li><strong>工程首选栈：</strong>直接复用 <strong>NSA Ghidra 内置 <code>BSim</code>（<code>Apache-2.0</code>）+ PostgreSQL 后端</strong>（严禁启用 Elasticsearch <code>SSPL</code> 后端！）搭配 <strong>Capstone（<code>BSD-3</code>）</strong>，通过 Sleigh 抬升架构无关 P-Code 并以控制流/数据流 LSH 检索跨架构（x86/ARM/MIPS）脆弱函数，无需从零训练 Gemini GNN。</li>
             </ul>
           </div>
         </div>
@@ -187,11 +192,11 @@
 
         <div class="orch-stage stage-ir">
           <div class="orch-stage-head">
-            <span class="orch-stage-title">Layer 2 统一 IR 投影与 CycloneDX 1.7 证据声明（Confidence Evidence）</span>
-            <span class="orch-stage-kicker">evidence.identity.confidence · evidence.occurrences · 联动 L3 CVE/许可匹配</span>
+            <span class="orch-stage-title">Layer 2 统一 IR 投影、CycloneDX 1.7 规范边界与离散门禁</span>
+            <span class="badge badge-ok">evidence.identity[] · 严守 Schema 与离散语义</span>
           </div>
           <p class="orch-stage-desc">
-            二进制与同源匹配存在天然不确定性（例如字符串区间无法区分相邻 Patch 版本），<strong>严禁假装 100% 精确！</strong>必须在 IR 与 CycloneDX 1.7 <code>evidence.identity</code> 中显式写入 <code>confidence</code>（如 <code>0.86</code>）、<code>technique</code> 及候选版本区间，供 Layer 3/4 与人类审计员做风险权重折算。
+            二进制与同源匹配存在天然不确定性（如仅能锁定候选版本区间），<strong>严禁假装 100% 精确！</strong>必须在 CycloneDX 1.7 <code>evidence.identity[]</code>（1.6+ 为数组）写入 <code>confidence</code> 与 <code>methods[].technique</code>；同时须牢记两条一手规范与实务真相：① <strong>CycloneDX 规定 <code>component.versionRange</code> 仅允许用于 <code>isExternal: true</code> 外部依赖</strong>，本地扫描到的内部组件禁止写 <code>versionRange</code>，候选区间应落盘于内部 IR 与扩展属性；② 业界主流开源工具（Trivy / Grype / SCANOSS / ORT / cve-bin-tool）<strong>均不对置信度乘以拍脑袋固定折扣（如 0.85）</strong>，而是用客观集合语义（<code>exact</code> / <code>contained</code> / <code>partial_overlap</code>）与物理门槛配合人工裁决治理。
           </p>
         </div>
       </div>
@@ -320,22 +325,34 @@
             <td><strong>Type-3 函数同源核心组件</strong>：双宽松许可，可安心嵌入客户端指纹提取器与云端指纹库。</td>
           </tr>
           <tr>
-            <td><strong><a href="https://github.com/capstone-engine/capstone" target="_blank" rel="noopener"><code>capstone</code></a> &amp; <a href="https://github.com/NationalSecurityAgency/ghidra" target="_blank" rel="noopener"><code>ghidra</code></a></strong></td>
+            <td><strong><a href="https://github.com/capstone-engine/capstone" target="_blank" rel="noopener"><code>capstone</code></a> &amp; <a href="https://github.com/NationalSecurityAgency/ghidra" target="_blank" rel="noopener"><code>ghidra</code> (含 <code>BSim</code>)</a></strong></td>
             <td><code>BSD-3-Clause</code> / <span class="badge badge-ok">Apache-2.0</span></td>
-            <td>多架构反汇编框架（x86/ARM/MIPS/RISC-V）与企业级 Headless 反编译/P-Code CFG 提取。</td>
-            <td><strong>Layer C 控制流图首选</strong>：纯宽松商用许可；Ghidra Headless 重资源，严禁进前端热路径，必须进异步 Tier 3 队列。</td>
+            <td>多架构反汇编 + Ghidra Headless <strong>BSim</strong>（Sleigh &rarr; P-Code &rarr; 控制流/数据流 LSH 跨架构函数检索）。</td>
+            <td><strong>Layer C 首选复用栈</strong>：独立沙箱微服务化，<strong>后端必须锁死 PostgreSQL</strong>，严禁启用 Elasticsearch（<code>SSPL</code> 传染红线）！</td>
           </tr>
           <tr>
-            <td><strong><a href="https://github.com/scanoss/engine" target="_blank" rel="noopener"><code>scanoss/wfp</code></a> &amp; <a href="https://github.com/scanoss/engine" target="_blank" rel="noopener"><code>scanoss/engine</code></a></strong></td>
-            <td><span class="badge badge-danger">GPL-2.0</span></td>
-            <td>基于 Winnowing（30-byte CRC32C）的知名开源代码片段指纹提取器与匹配服务引擎。</td>
-            <td><strong>严禁直接嵌入或打包分发！</strong><code>GPL-2.0</code> 强传染；仅可学习其 Winnowing 算法与 <code>.wfp</code> 协议思想，用自研 Pure Go + <code>Tree-sitter (MIT)</code> 独立实现。</td>
+            <td><strong><a href="https://github.com/oss-review-toolkit/ort" target="_blank" rel="noopener"><code>oss-review-toolkit/ort</code></a> &amp; <a href="https://github.com/anchore/syft" target="_blank" rel="noopener"><code>syft</code></a> / <code>osv-scalibr</code></strong></td>
+            <td><span class="badge badge-ok">Apache-2.0</span></td>
+            <td>ORT 提供 <code>SnippetFinding</code> / <code>SnippetChoices</code> 裁决模型；Syft / OSV-SCALIBR 覆盖 Layer A 自描述二进制与 Conan/vcpkg。</td>
+            <td><strong>可直接复用与借鉴</strong>：Layer A 直接借力 <code>syft</code>/<code>osv-scalibr</code>；多版本片段歧义直接借鉴 ORT 持久化人工裁决状态机。</td>
           </tr>
           <tr>
-            <td><strong><a href="https://github.com/ossf/cve-bin-tool" target="_blank" rel="noopener"><code>ossf/cve-bin-tool</code></a>（原 Intel）&amp; <a href="https://github.com/radareorg/radare2" target="_blank" rel="noopener"><code>radare2</code></a></strong></td>
-            <td><span class="badge badge-danger">GPL-3.0-or-later</span> / <span class="badge badge-warn">LGPL-3.0</span></td>
-            <td><code>cve-bin-tool</code> 内置大量二进制版本签名匹配器；<code>radare2</code> 为逆向分析框架。</td>
-            <td><strong>严禁嵌入闭源内核！</strong><code>cve-bin-tool</code> 采用强传染 <code>GPL-3.0</code>；二进制逆向请选用纯 <code>Apache-2.0 / BSD-3</code> 的 <code>LIEF + Capstone + Ghidra</code> 组合替代 <code>radare2</code>。</td>
+            <td><strong><a href="https://github.com/scanoss/scanoss.py" target="_blank" rel="noopener"><code>scanoss.py</code></a> vs <a href="https://github.com/scanoss/engine" target="_blank" rel="noopener"><code>scanoss/engine</code> &amp; <code>ldb</code></a></strong></td>
+            <td><code>MIT</code> vs <span class="badge badge-danger">GPL-2.0</span></td>
+            <td>客户端 <code>scanoss.py</code> 仅做本地 <code>.wfp</code> 生成（<code>MIT</code>）；核心匹配服务端 <code>engine</code> 与 <code>ldb</code> 为 <code>GPL-2.0</code>。</td>
+            <td><strong>服务端严禁嵌入或打包分发！</strong>客户端可参考其 Winnowing 与 <code>min_snippet_hits</code> 门槛思想，服务端匹配与倒排引擎须 Pure Go 自研。</td>
+          </tr>
+          <tr>
+            <td><strong><a href="https://github.com/WOOSEUNGHOON/Centris-public" target="_blank" rel="noopener"><code>Centris-public</code></a></strong></td>
+            <td><span class="badge badge-danger">专利禁商用</span></td>
+            <td>ICSE 2021 论文原型：函数级 TLSH + 基于最早提交时间（birth-time）的嵌套冗余消除。</td>
+            <td><strong>严禁商用源码，复刻算法须防专利！</strong>仓库明文声明 LABRADOR LABS 持有专利并禁止商用；商业产品请用高频停用过滤 + ORT <code>SnippetChoices</code> 替代。</td>
+          </tr>
+          <tr>
+            <td><strong><a href="https://github.com/ossf/cve-bin-tool" target="_blank" rel="noopener"><code>cve-bin-tool</code></a> · <code>OSSPolice</code> · <code>B2SFinder</code> · <code>EMBA</code> · <code>FACT_core</code> · <code>SourcererCC</code></strong></td>
+            <td><span class="badge badge-danger">GPL-3.0</span></td>
+            <td>知名二进制/固件扫描器、学术二进制特征原型与大规模克隆检测器。</td>
+            <td><strong>全部严禁嵌入闭源内核！</strong>均采用强传染 <code>GPL-3.0</code>（另 <code>radare2</code>/<code>rizin</code> 为 <code>LGPL-3.0</code>）；仅可研究公开论文思路，核心 Layer B 与匹配引擎须洁净室自研。</td>
           </tr>
         </tbody>
       </table>
@@ -401,10 +418,10 @@
               "context": "业务代码复用了一段 zlib 函数，由于全网几百个开源项目也曾拷贝过 zlib，云端直接匹配会一次性报出数百个伪组件。",
               "options": [
                 {
-                  "label": "采用 CENTRIS 范式：建库阶段剥离嵌套公共函数指纹做冗余消除，并按历史最早 Commit 时间戳归属唯一源头",
+                  "label": "避开 CENTRIS 商业专利禁令，以全局高频公共函数停用过滤 + 物理门槛压噪，并用 ORT SnippetChoices 做持久化归属裁决",
                   "status": "optimal",
-                  "verdictTitle": "彻底根治“一处拷贝引爆几百个假依赖”与“拷贝者反客为主”的业界通病",
-                  "feedback": "准确锁定真正原作者（zlib）及实际发生过修改的宿主（如 libmedia），消除误报风暴。"
+                  "verdictTitle": "既根治“一处拷贝引爆数百假依赖”与归属歧义，又 100% 避开 LABRADOR LABS 商业专利与 GPL 雷区",
+                  "feedback": "CENTRIS 仓库已明文声明专利禁商用；通用高频过滤 + 物理阈值 + ORT 风格持久化人工裁决是商业闭源最稳妥的闭环。"
                 },
                 {
                   "label": "按 GitHub Star 数排序，哪个仓库 Star 最多就把这段拷贝代码归属给哪个项目",
@@ -451,10 +468,10 @@
               "context": "企业网关与路由器固件常混合 ARM/MIPS 架构且偶尔带有字符串裁剪混淆，但同时需要保障日常扫描吞吐 SLA。",
               "options": [
                 {
-                  "label": "90% 常规任务由 Layer A/B 毫秒至秒级收敛；仅当 A/B 低置信度且疑似混淆时异步进入 Tier 3 Ghidra ACFG 队列",
+                  "label": "90% 常规任务由 Layer A/B 毫秒至秒级收敛；仅当 A/B 低置信度且疑似混淆时异步进入 Tier 3 Ghidra BSim (PG 后端) 队列",
                   "status": "optimal",
-                  "verdictTitle": "兼顾高并发吞吐、成本可控与极端混淆/跨架构固件的兜底召回率",
-                  "feedback": "避免所有二进制无差别跑全量 Ghidra 反编译导致集群算力崩溃，同时标明 IR 置信度。"
+                  "verdictTitle": "兼顾高并发吞吐、成本可控与跨架构混淆固件的兜底召回率，同时严守 Apache-2.0 + PG 零传染红线",
+                  "feedback": "直接复用 Ghidra 官方内置 BSim + PostgreSQL（严禁 Elasticsearch SSPL），避免从零训练 GNN 或算力崩溃。"
                 },
                 {
                   "label": "不管二进制是否包含明文符号，一律全量先跑 Ghidra Headless 反编译与图神经网络向量检索",
@@ -476,10 +493,10 @@
               "context": "需要为商业闭源 SCA 产品采购/整合二进制解析、固件解包、LSH 与代码同源底层工具。",
               "options": [
                 {
-                  "label": "Pure Go 自研 Winnowing/TF-IDF 核心 + Tree-sitter (MIT) + TLSH (Apache/BSD) + LIEF/Ghidra (Apache-2.0) + Binwalk v3 (MIT)",
+                  "label": "Pure Go 自研 Winnowing/TF-IDF 核心 + TLSH (Apache/BSD) + LIEF/Ghidra BSim+PG (Apache-2.0) + Binwalk v3 (MIT) + ORT 裁决模型",
                   "status": "optimal",
-                  "verdictTitle": "100% 宽松商用许可闭环，牢牢掌控全网指纹库与匹配算法知识产权",
-                  "feedback": "每一层均严守 Apache-2.0 / MIT / BSD-3-Clause 红线，毫无强传染风险。"
+                  "verdictTitle": "100% 宽松商用许可且零专利雷区，牢牢掌控指纹库与 Layer B/同源核心知识产权",
+                  "feedback": "每一层均严守 Apache-2.0 / MIT / BSD-3 / PG 红线，避开 GPL-2.0/3.0、SSPL 与 CENTRIS 商业专利禁令。"
                 },
                 {
                   "label": "直接将 GPL-2.0 的 scanoss/engine 与 GPL-3.0 的 cve-bin-tool 源码合入商业闭源平台后端打包交付",
@@ -525,15 +542,15 @@
               "explanation": "Winnowing 定理证明：只要共享连续子串长度 >= t = w + k - 1，每个长度为 w 的窗口取最右最小哈希即可 100% 保证至少选中一个共同指纹；面对仅修改变量/函数名的 Type-2 克隆，则需前置词法归一化将用户标识符统一折叠为占位符 ID（B 正确）。"
             },
             {
-              "prompt": "在构建云端全网开源函数指纹库时，为何需要引入 CENTRIS (ICSE 2021) 提出的“冗余消除 + 最早诞生时间溯源”，而不能直接用函数指纹做全库一对多匹配？",
+              "prompt": "在构建全网开源函数指纹库时，为何不能直接做一对多匹配，且商业闭源产品在参考 CENTRIS (ICSE 2021) 时必须注意哪项红线？",
               "options": [
-                "因为局部敏感哈希在函数体内只要微调一行语句就会彻底失效无法识别。",
-                "因为开源仓历史提交时间通常被完全抹除，只能依照仓库星标数决定源头。",
-                "因为本地指纹提取算法必须把闭源业务代码明文上传云端才能够完成比对。",
-                "因为下游仓普遍拷贝上游库会导致嵌套误报爆炸，甚至把拷贝者错认源头。"
+                "因为局部敏感哈希在函数体内只要微调一行语句就会彻底失效。",
+                "因为开源仓历史提交时间通常被抹除，只能依照星标数定源头。",
+                "因为本地指纹提取算法必须上传闭源源码明文才能够完成比对。",
+                "因为下游拷贝会引爆嵌套误报，商用须避专利并结合人工裁决。"
               ],
               "answerIndex": 3,
-              "explanation": "全网大量开源仓库都曾经直接拷贝过 zlib/openssl 等基础库函数。若不做跨仓冗余消除与按最早 commit 时间戳确立唯一源头（Birth-Time Attribution），扫描一段复用代码会同时报出数百个嵌套项目甚至发生“拷贝者反客为主”的归属倒置（D 正确）。"
+              "explanation": "全网大量仓库都拷贝过 zlib/openssl 等基础库，直接匹配会引爆嵌套假阳性；同时 CENTRIS 官方仓库明确声明 LABRADOR LABS 持有专利并禁止商用，商业闭源产品须避开其源码与专利化分段，改用通用高频停用过滤 + 物理门槛 + ORT SnippetChoices 持久化人工裁决（D 正确）。"
             },
             {
               "prompt": "当目标制品是一个静态链接了第三方 C 库且经过 strip -s 彻底抹除符号表（.symtab / .strtab）与版本横幅的 x86_64 ELF 文件时，哪一层特征能以低算力代价穿透剥离盲区实现高置信度识别？",
@@ -547,15 +564,15 @@
               "explanation": "strip -s 仅剥离符号与调试表，无法抹去硬编码在 .rodata 段中的报错提示字符串与加密/压缩魔数常量（如 CRC32 多项式、AES S-Box）。依据 OSSPolice 与 B2SFinder 范式，过滤通用停用串并用高 IDF 字符串与常量加权匹配即可穿透 strip -s（A 正确）。"
             },
             {
-              "prompt": "为商业闭源 SaaS SCA 平台整合代码同源与二进制固件分析能力，以下哪项底层开源组件选型完全遵守商用合规红线（无 GPL/LGPL 强传染义务）？",
+              "prompt": "为商业闭源 SaaS SCA 平台整合代码同源与二进制固件分析能力，以下哪项底层开源组件选型完全遵守商用合规红线（无 GPL/LGPL/SSPL 与专利雷区）？",
               "options": [
-                "直接把遵循通用公共协议的片段指纹提取器与匹配引擎源码打入闭源后端。",
-                "集成开源组织维护的二进制漏洞扫描工具源码，连同后端闭源引擎一起分发。",
-                "自研指纹核心，搭配宽松许可固件解包器、解析器、模糊哈希与反汇编器。",
-                "把遵循弱传染协议的逆向分析框架静态链接进商业主扫描进程内打包售卖。"
+                "直接把遵循强传染协议的片段匹配引擎与扫描器源码打入闭源后端。",
+                "复用含商业专利禁令的嵌套剪枝源码或将弱传染逆向框架静态链接。",
+                "自研指纹核心，搭配宽松解包解析底座与配主库后端的函数相似度。",
+                "为逆向函数相似度引擎接入带商业限制条款的搜索引擎作为主后端。"
               ],
               "answerIndex": 2,
-              "explanation": "LIEF (Apache-2.0)、Binwalk v3 (MIT)、TLSH (Apache-2.0 OR BSD-3)、Tree-sitter (MIT)、Capstone (BSD-3) 与 Ghidra (Apache-2.0) 均属纯宽松商用友好底座；而 SCANOSS (GPL-2.0)、cve-bin-tool (GPL-3.0-or-later) 属于强传染协议，radare2 为 LGPL-3.0，商业闭源产品须严加规避（C 正确）。"
+              "explanation": "Pure Go 自研 Winnowing/Layer B 搭配 LIEF (Apache-2.0)、Binwalk v3 (MIT)、TLSH (Apache-2.0/BSD-3)、Capstone (BSD-3) 及 Ghidra BSim + PostgreSQL (Apache-2.0/PG) 完全零传染；SCANOSS engine (GPL-2.0)、cve-bin-tool/OSSPolice/B2SFinder/EMBA (GPL-3.0)、radare2 (LGPL-3.0)、Elasticsearch (SSPL) 与 Centris-public (专利禁商用) 均须严格避开（C 正确）。"
             }
           ]
         }
@@ -568,10 +585,10 @@
         <h3>一手必读原典（Primary Source）</h3>
         <p>设计同源片段指纹索引库与二进制三层特征管线时，推荐精读以下里程碑论文与纯宽松开源底座：</p>
         <ul style="margin-bottom:0.5rem;">
-          <li><a href="https://doi.org/10.1145/872757.872770" target="_blank" rel="noopener"><strong>Schleimer et al. (SIGMOD 2003), <em>Winnowing</em></strong></a> &amp; <a href="https://doi.org/10.1109/ICSE43902.2021.00083" target="_blank" rel="noopener"><strong>Kim, Woo &amp; Lee (ICSE 2021), <em>CENTRIS</em></strong></a>（<a href="https://github.com/WOOSEUNGHOON/Centris-public" target="_blank" rel="noopener"><code>Centris-public</code></a>）：片段指纹下界保证、嵌套冗余消除与最早提交归属基石。</li>
-          <li><a href="https://doi.org/10.1145/3133956.3134048" target="_blank" rel="noopener"><strong>Duan et al. (CCS 2017), <em>OSSPolice</em></strong></a> · <a href="https://doi.org/10.1109/ASE.2019.00100" target="_blank" rel="noopener"><strong>Feng et al. (ASE 2019), <em>B2SFinder</em></strong></a> · <a href="https://doi.org/10.1145/3133956.3134018" target="_blank" rel="noopener"><strong>Xu et al. (CCS 2017), <em>Gemini</em></strong></a>（<a href="https://arxiv.org/abs/1708.06525" target="_blank" rel="noopener"><code>arXiv:1708.06525</code></a>）：二进制字符串 IDF、多特征加权与跨架构 ACFG 控制流向量。</li>
-          <li><a href="https://github.com/lief-project/LIEF" target="_blank" rel="noopener"><code>lief-project/LIEF</code> (<code>Apache-2.0</code>)</a> · <a href="https://github.com/ReFirmLabs/binwalk" target="_blank" rel="noopener"><code>binwalk</code> v3 (<code>MIT</code>)</a> · <a href="https://github.com/trendmicro/tlsh" target="_blank" rel="noopener"><code>trendmicro/tlsh</code> (<code>Apache-2.0/BSD-3</code>)</a> · <a href="https://github.com/capstone-engine/capstone" target="_blank" rel="noopener"><code>capstone</code> (<code>BSD-3</code>)</a> · <a href="https://github.com/NationalSecurityAgency/ghidra" target="_blank" rel="noopener"><code>ghidra</code> (<code>Apache-2.0</code>)</a>。</li>
-          <li><strong>商用红线避坑对照：</strong><a href="https://github.com/scanoss/engine" target="_blank" rel="noopener"><code>scanoss/engine</code> (<code>GPL-2.0</code>)</a> · <a href="https://github.com/ossf/cve-bin-tool" target="_blank" rel="noopener"><code>ossf/cve-bin-tool</code> (<code>GPL-3.0-or-later</code>)</a> · <a href="https://github.com/radareorg/radare2" target="_blank" rel="noopener"><code>radare2</code> (<code>LGPL-3.0</code>)</a>。</li>
+          <li><a href="https://doi.org/10.1145/872757.872770" target="_blank" rel="noopener"><strong>Schleimer et al. (SIGMOD 2003), <em>Winnowing</em></strong></a> &amp; <a href="https://doi.org/10.1109/ICSE43902.2021.00083" target="_blank" rel="noopener"><strong>Kim, Woo &amp; Lee (ICSE 2021), <em>CENTRIS</em></strong></a>（注：<code>Centris-public</code> 仅作学术阅读，LABRADOR LABS 专利禁商用）与 <a href="https://github.com/oss-review-toolkit/ort" target="_blank" rel="noopener"><strong>ORT (<code>Apache-2.0</code>)</strong></a> <code>SnippetChoices</code> 裁决范式。</li>
+          <li><a href="https://doi.org/10.1145/3133956.3134048" target="_blank" rel="noopener"><strong>Duan et al. (CCS 2017), <em>OSSPolice</em></strong></a> · <a href="https://doi.org/10.1109/ASE.2019.00100" target="_blank" rel="noopener"><strong>Feng et al. (ASE 2019), <em>B2SFinder</em></strong></a> · <a href="https://doi.org/10.1145/3133956.3134018" target="_blank" rel="noopener"><strong>Xu et al. (CCS 2017), <em>Gemini</em></strong></a>（<a href="https://arxiv.org/abs/1708.06525" target="_blank" rel="noopener"><code>arXiv:1708.06525</code></a>）：二进制字符串 IDF、多特征加权与跨架构 ACFG 理论基石。</li>
+          <li><a href="https://github.com/lief-project/LIEF" target="_blank" rel="noopener"><code>lief-project/LIEF</code> (<code>Apache-2.0</code>)</a> · <a href="https://github.com/ReFirmLabs/binwalk" target="_blank" rel="noopener"><code>binwalk</code> v3 (<code>MIT</code>)</a> · <a href="https://github.com/trendmicro/tlsh" target="_blank" rel="noopener"><code>trendmicro/tlsh</code> (<code>Apache-2.0/BSD-3</code>)</a> · <a href="https://github.com/capstone-engine/capstone" target="_blank" rel="noopener"><code>capstone</code> (<code>BSD-3</code>)</a> · <a href="https://github.com/NationalSecurityAgency/ghidra" target="_blank" rel="noopener"><code>ghidra</code> + <code>BSim</code> + PG (<code>Apache-2.0</code>)</a>。</li>
+          <li><strong>商用红线避坑对照：</strong><a href="https://github.com/scanoss/engine" target="_blank" rel="noopener"><code>scanoss/engine</code> (<code>GPL-2.0</code>)</a> · <a href="https://github.com/ossf/cve-bin-tool" target="_blank" rel="noopener"><code>cve-bin-tool</code> / <code>OSSPolice</code> / <code>B2SFinder</code> / <code>EMBA</code> / <code>FACT_core</code> (<code>GPL-3.0</code>)</a> · <code>Centris-public</code> (<code>专利禁商用</code>) · <code>radare2</code> (<code>LGPL-3.0</code>) · BSim 禁用 <code>Elasticsearch (SSPL)</code>。</li>
         </ul>
       </div>
 
